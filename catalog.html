@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dilax Trenz & Palace — WhatsApp Catalog</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, Arial, sans-serif;
+      margin: 0;
+      background: #f3f4f6;
+      color: #111827;
+      padding-bottom: 104px;
+    }
+    header {
+      background: #111827;
+      color: #fff;
+      padding: 16px;
+      text-align: center;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    header h1 { margin: 0; font-size: 19px; }
+    header p { margin: 4px 0 0; font-size: 13px; color: #d1d5db; }
+    .cats {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 12px 14px 4px;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+    .cat {
+      background: #fff;
+      border: 1px solid #d1d5db;
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 13px;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .cat.active {
+      background: #111827;
+      color: #fff;
+      border-color: #111827;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+      gap: 12px;
+      padding: 12px 14px;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 12px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .emoji {
+      font-size: 32px;
+      text-align: center;
+      background: #f9fafb;
+      border-radius: 8px;
+      padding: 14px 0;
+      margin-bottom: 10px;
+    }
+    .title { font-weight: 600; font-size: 14px; margin-bottom: 4px; }
+    .price { font-weight: 700; color: #059669; font-size: 14px; margin-bottom: 10px; }
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 9px 10px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13px;
+    }
+    .add-btn { background: #111827; color: #fff; width: 100%; }
+    .qty-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #e5e7eb;
+      border-radius: 8px;
+      padding: 2px;
+    }
+    .qty-row button {
+      background: #fff;
+      color: #111827;
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      font-size: 17px;
+    }
+    .cart-wrap {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #fff;
+      border-top: 1px solid #e5e7eb;
+      box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.08);
+      z-index: 20;
+    }
+    .cart-bar {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .wa-btn {
+      background: #16a34a;
+      color: #fff;
+      padding: 12px 16px;
+      font-size: 14px;
+      border-radius: 10px;
+      flex-shrink: 0;
+    }
+    .wa-btn:disabled { background: #9ca3af; cursor: not-allowed; }
+    .status-box {
+      max-width: 900px;
+      margin: 4px auto 0;
+      padding: 0 14px 12px;
+      font-size: 12px;
+      color: #4b5563;
+      line-height: 1.5;
+    }
+    .status-box a {
+      color: #16a34a;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Dilax Trenz & Palace</h1>
+    <p>Select items & send 1 WhatsApp order</p>
+  </header>
+
+  <div class="cats" id="cats"></div>
+  <div class="grid" id="products"></div>
+  <div class="status-box" id="status-msg">Tip: Tap "+ Add to Cart" to test.</div>
+
+  <div class="cart-wrap">
+    <div class="cart-bar">
+      <div>
+        <strong id="cart-summary">Cart: 0 items</strong><br />
+        <span id="cart-total" style="font-size:13px;color:#059669;font-weight:700;">Total: LKR 0</span>
+      </div>
+      <button type="button" class="wa-btn" id="checkout-btn" disabled>Order on WhatsApp</button>
+    </div>
+  </div>
+
+  <script>
+    const WHATSAPP_NUMBER = "94750636403";
+
+    const products = [
+      { id: 1, name: "Vaseline Body Lotion", category: "Cosmetics", price: 850, icon: "🧴" },
+      { id: 2, name: "Dove Beauty Soap", category: "Cosmetics", price: 450, icon: "🧼" },
+      { id: 3, name: "Pond's BB+ Cream", category: "Cosmetics", price: 1200, icon: "✨" },
+      { id: 4, name: "Steel Lunch Box", category: "Kitchenware", price: 1950, icon: "🍱" },
+      { id: 5, name: "Alco Aluminium Pot", category: "Kitchenware", price: 2450, icon: "🍲" },
+      { id: 6, name: "Mini RC Car Toy", category: "Toys & Gifts", price: 1800, icon: "🚗" }
+    ];
+
+    let activeCat = "All";
+    const cart = {};
+
+    const catsEl = document.getElementById("cats");
+    const productsEl = document.getElementById("products");
+    const summaryEl = document.getElementById("cart-summary");
+    const totalEl = document.getElementById("cart-total");
+    const checkoutBtn = document.getElementById("checkout-btn");
+    const statusMsg = document.getElementById("status-msg");
+
+    function renderCategories() {
+      const cats = ["All", ...new Set(products.map(p => p.category))];
+      catsEl.innerHTML = cats.map((c, idx) => `
+        <button type="button" class="cat ${c === activeCat ? "active" : ""}" data-cat-index="${idx}">
+          ${c}
+        </button>
+      `).join("");
+
+      catsEl.querySelectorAll(".cat").forEach((btn, idx) => {
+        btn.addEventListener("click", () => {
+          activeCat = cats[idx];
+          renderCategories();
+          renderProducts();
+        });
+      });
+    }
+
+    function renderProducts() {
+      const list = activeCat === "All"
+        ? products
+        : products.filter(p => p.category === activeCat);
+
+      productsEl.innerHTML = list.map(p => {
+        const qty = cart[p.id] ? cart[p.id].qty : 0;
+        return `
+          <div class="card">
+            <div>
+              <div class="emoji">${p.icon}</div>
+              <div class="title">${p.name}</div>
+              <div class="price">LKR ${p.price.toLocaleString()}</div>
+            </div>
+            ${qty === 0
+              ? `<button type="button" class="add-btn" data-action="add" data-id="${p.id}">+ Add to Cart</button>`
+              : `<div class="qty-row">
+                   <button type="button" data-action="dec" data-id="${p.id}">-</button>
+                   <span><strong>${qty}</strong></span>
+                   <button type="button" data-action="inc" data-id="${p.id}">+</button>
+                 </div>`
+            }
+          </div>
+        `;
+      }).join("");
+    }
+
+    productsEl.addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-action]");
+      if (!btn) return;
+
+      const id = Number(btn.dataset.id);
+      const action = btn.dataset.action;
+      const item = products.find(p => p.id === id);
+      if (!item) return;
+
+      if (!cart[id]) {
+        cart[id] = { name: item.name, price: item.price, qty: 0 };
+      }
+
+      if (action === "add" || action === "inc") {
+        cart[id].qty += 1;
+      } else if (action === "dec") {
+        cart[id].qty -= 1;
+        if (cart[id].qty <= 0) delete cart[id];
+      }
+
+      renderProducts();
+      updateCartBar();
+    });
+
+    function updateCartBar() {
+      const entries = Object.values(cart);
+      const totalItems = entries.reduce((sum, i) => sum + i.qty, 0);
+      const totalPrice = entries.reduce((sum, i) => sum + (i.price * i.qty), 0);
+
+      summaryEl.textContent = `Cart: ${totalItems} item${totalItems === 1 ? "" : "s"}`;
+      totalEl.textContent = `Total: LKR ${totalPrice.toLocaleString()}`;
+      checkoutBtn.disabled = totalItems === 0;
+      statusMsg.textContent = totalItems > 0
+        ? `Added ${totalItems} item(s). Ready to send to +${WHATSAPP_NUMBER}.`
+        : "Tip: Tap '+ Add to Cart' to test.";
+    }
+
+    checkoutBtn.addEventListener("click", () => {
+      const entries = Object.values(cart);
+      if (entries.length === 0) return;
+
+      const lines = ["*New Order — Dilax Trenz & Palace*", ""];
+      let grandTotal = 0;
+
+      entries.forEach((item, idx) => {
+        const sub = item.price * item.qty;
+        grandTotal += sub;
+        lines.push(`${idx + 1}. ${item.name} x${item.qty} = LKR ${sub.toLocaleString()}`);
+      });
+
+      lines.push("", `*Total: LKR ${grandTotal.toLocaleString()}*`);
+      const messageText = lines.join("\n");
+      const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(messageText)}`;
+
+      const opened = window.open(url, "_blank", "noopener,noreferrer");
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(messageText).catch(() => {});
+      }
+
+      statusMsg.innerHTML = `WhatsApp open ஆகலன்னா <a href="${url}" target="_blank" rel="noopener">இங்கே தட்டுங்க</a> (Message copy ஆயிருக்கு).`;
+
+      if (!opened) {
+        window.location.href = url;
+      }
+    });
+
+    renderCategories();
+    renderProducts();
+    updateCartBar();
+  </script>
+</body>
+</html>
